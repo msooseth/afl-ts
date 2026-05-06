@@ -21,6 +21,22 @@
 #include <string.h>
 #include <tree_sitter/api.h>
 
+/* ts_language_version was renamed to ts_language_abi_version with ABI 15
+ * (tree-sitter v0.25). Both are functions, not macros, so probe the ABI
+ * constant from api.h instead of defined(). */
+#if !defined(TREE_SITTER_LANGUAGE_VERSION) || TREE_SITTER_LANGUAGE_VERSION < 15
+  #define ts_language_abi_version ts_language_version
+#endif
+
+/* ts_node_is_error was added in tree-sitter 0.22 (ABI 14). */
+#if !defined(TREE_SITTER_LANGUAGE_VERSION) || TREE_SITTER_LANGUAGE_VERSION < 14
+static inline bool afl_ts_node_is_error(TSNode n) {
+  const char *t = ts_node_type(n);
+  return t && t[0] == 'E' && strcmp(t, "ERROR") == 0;
+}
+#define ts_node_is_error afl_ts_node_is_error
+#endif
+
 /* ------------------------------------------------------------------ */
 /* Configuration defaults                                              */
 /* ------------------------------------------------------------------ */

@@ -1,16 +1,18 @@
 CFLAGS  ?= -O3 -funroll-loops -fPIC -Wall -Wextra
-TSPREFIX ?= /usr
 
-TSCFLAGS = $(shell pkg-config --cflags tree-sitter 2>/dev/null || echo "-I$(TSPREFIX)/include")
-TSLIBS   = $(shell pkg-config --libs tree-sitter 2>/dev/null || echo "-L$(TSPREFIX)/lib -ltree-sitter")
+# In-tree tree-sitter (git submodule of the parent repo). Override TS_DIR
+# only if you want to build standalone against an external checkout.
+TS_DIR   ?= ../tree-sitter
+AFL_DIR  ?= ../AFLplusplus
+TSCFLAGS  = -I$(TS_DIR)/lib/include -I$(TS_DIR)/lib/src
 
 all: libts.so
 
-libts.so: ts.c
+libts.so: ts.c $(TS_DIR)/lib/src/lib.c
 	$(CC) $(CFLAGS) -shared \
-	  -I../../include $(TSCFLAGS) \
-	  ts.c \
-	  $(TSLIBS) -ldl \
+	  -I$(AFL_DIR)/include $(TSCFLAGS) \
+	  ts.c $(TS_DIR)/lib/src/lib.c \
+	  -ldl \
 	  -o $@
 
 clean:
